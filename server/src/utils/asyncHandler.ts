@@ -1,0 +1,8 @@
+import { NextFunction, Request, RequestHandler, Response } from 'express';
+
+/** Forwards rejected promises to the centralized error handler (Express 4 does not do this itself). */
+export const asyncHandler =
+  (fn: (req: Request, res: Response, next: NextFunction) => Promise<unknown>): RequestHandler =>
+  (req, res, next) => {
+    fn(req, res, next).catch(next);
+  };

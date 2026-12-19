@@ -1,0 +1,13 @@
+# Local MongoDB only (the app itself runs with npm). Start with: docker compose up -d
+# Standalone MongoDB works: OpsPulse automatically skips transactions when they are unsupported.
+services:
+  mongo:
+    image: mongo:7
+    container_name: opspulse-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - opspulse-data:/data/db
+    restart: unless-stopped
+volumes:
+  opspulse-data:
