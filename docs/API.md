@@ -2,10 +2,10 @@
 
 Base URL: `/api` (local: `http://localhost:5000/api`). JSON in, JSON out.
 
-**Auth:** send `Authorization: Bearer <token>` on everything except `/health`, `/auth/register`, `/auth/login`.
+**Auth:** send `Authorization: Bearer <token>` on everything except `/health`, `/auth/register`, and `/auth/login`.
 **Success:** `{ "success": true, "data": ..., "pagination": { page, limit, total, pages } }` (pagination on lists).
 **Error:** `{ "success": false, "error": { "code", "message", "details"? } }`.
-Common codes: `VALIDATION_ERROR` 400, `INVALID_ID` 400, `UNAUTHENTICATED`/`INVALID_TOKEN`/`TOKEN_EXPIRED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `DUPLICATE`/`ACTIVE_INCIDENT_EXISTS`/`INVALID_TRANSITION` 409, `RATE_LIMITED` 429.
+Common codes: `VALIDATION_ERROR`, `INVALID_ID`, `INVALID_SERVICE`, `INVALID_OWNER`, `INVALID_ASSIGNEE` (400); `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` (401); `FORBIDDEN` (403); `NOT_FOUND`, `ROUTE_NOT_FOUND` (404); `EMAIL_TAKEN`, `DUPLICATE`, `ACTIVE_INCIDENT_EXISTS`, `INVALID_TRANSITION`, `INCIDENT_CLOSED`, `SERVICE_IN_MAINTENANCE`, `SERVICE_HAS_INCIDENTS` (409); `RATE_LIMITED` (429); `PAYLOAD_TOO_LARGE` (413); `INTERNAL_ERROR` (500).
 **Pagination query:** `page` (default 1), `limit` (default 20, max 100).
 **Roles:** A = admin, E = engineer, V = viewer.
 
@@ -17,9 +17,10 @@ Common codes: `VALIDATION_ERROR` 400, `INVALID_ID` 400, `UNAUTHENTICATED`/`INVAL
 | GET `/auth/me` | any | none | `{ user }` |
 
 ## Users
-| GET `/users` | A, E | query `role`, `q`, pagination | user list (no password hashes) |
-|---|---|---|---|
-| PATCH `/users/:id/role` | A | `{ role }` | updated user; cannot change own role |
+| Method & path | Access | Notes |
+|---|---|---|
+| GET `/users` | A, E | query `role`, `q`, pagination; password hashes are excluded |
+| PATCH `/users/:id/role` | A | `{ role }`; admins cannot change their own role |
 
 ## Services
 | Method & path | Access | Notes |
@@ -58,4 +59,4 @@ GET `/alerts` (any; query `severity`, `status=open|resolved`, `service`, paginat
 GET `/audit-logs`: query `action`, `resourceType`, `actor`, pagination. Entries: `actor, actorName, action, resourceType, resourceId, metadata, timestamp`. There is no write endpoint and the model blocks updates/deletes.
 
 ## Health
-GET `/health`: `{ status: "ok" }` (no auth).
+GET `/health` (full local path `/api/health`; no auth): returns `{ success, data: { status, database, time } }`. `status` is `ok` and HTTP status is 200 when MongoDB is connected; otherwise `status` is `degraded` and HTTP status is 503.

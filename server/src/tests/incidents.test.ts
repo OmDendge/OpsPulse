@@ -44,6 +44,18 @@ describe('incident management', () => {
     expect((await api().get(`/api/incidents/${inc._id}`).set(ctx.viewer.auth)).status).toBe(200);
   });
 
+  it('viewers cannot add investigation notes to incidents', async () => {
+    const ctx = await setup();
+    const inc = (await create(ctx)).body.data;
+    const url = `/api/incidents/${inc._id}/updates`;
+
+    const denied = await api().post(url).set(ctx.viewer.auth).send({ message: 'Investigating from the viewer account' });
+    expect(denied.status).toBe(403);
+
+    const res = await api().get(`/api/incidents/${inc._id}`).set(ctx.viewer.auth);
+    expect(res.body.data.incident.timeline.map((entry: { type: string }) => entry.type)).toEqual(['created']);
+  });
+
   it('enforces the status lifecycle and requires a resolution summary', async () => {
     const ctx = await setup();
     const inc = (await create(ctx)).body.data;

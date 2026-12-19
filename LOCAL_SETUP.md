@@ -14,20 +14,21 @@ This guide gets OpsPulse running on your machine. You need **Node.js 20 or newer
 - **Docker:** `docker compose up -d` (uses `docker-compose.yml`, exposes `mongodb://127.0.0.1:27017`).
 - **Native install:** install MongoDB Community Server and start `mongod`.
 
-Standalone MongoDB works. OpsPulse uses transactions where the deployment supports them (Atlas, replica sets) and otherwise falls back to the same writes without a transaction.
+Standalone MongoDB works for local development. OpsPulse uses transactions where supported (Atlas, replica sets) and falls back to non-transactional writes on standalone MongoDB. The automated test suite uses its own in-memory replica set so it exercises transaction behavior.
 
 ## 2. Configure environment
 
 ```bash
-cp .env.example server/.env
+Copy-Item .env.example server\.env
 ```
 
 Edit `server/.env`:
 - `MONGODB_URI`: your Atlas string or `mongodb://127.0.0.1:27017/opspulse`.
 - `JWT_SECRET`: optional in development, mandatory (32+ characters) in production.
 - Leave `SEED_PASSWORD` empty to use the development-only demo password shown in the README.
+- `NODE_ENV`, `PORT`, `JWT_EXPIRES_IN`, and `CLIENT_ORIGINS` are also read by the server; see [`.env.example`](.env.example) for defaults and descriptions.
 
-The client needs no configuration locally: Vite proxies `/api` to `http://localhost:5000`.
+The client needs no configuration locally: Vite proxies `/api` to `http://localhost:5000`. Set `VITE_PROXY_TARGET` in the environment running Vite only if the API uses a different local host or port. `VITE_API_URL` is for a separately hosted API and is not needed locally.
 
 ## 3. Install dependencies
 
@@ -61,10 +62,11 @@ npm run lint
 npm run build        # server (tsc) and client (vite)
 ```
 
-The server tests use `mongodb-memory-server`, which downloads a MongoDB binary on first run (needs internet; roughly 100 to 200 MB, cached afterwards). No real database is touched. If you already have `mongod` installed and downloads are blocked, point to it:
+The server tests use `mongodb-memory-server`, which downloads a MongoDB binary on first run (requires internet; the downloaded file can be several hundred MB and is cached afterwards). No configured development database is used. If you already have `mongod` installed and downloads are blocked, point to it:
 
-```bash
-MONGOMS_SYSTEM_BINARY=/path/to/mongod npm test
+```powershell
+$env:MONGOMS_SYSTEM_BINARY = 'C:\path\to\mongod.exe'
+npm test
 ```
 
 ## Troubleshooting

@@ -17,7 +17,7 @@ OpsPulse is a MERN incident-management console. Engineers register services, run
 - **Validation:** Zod schemas on body, query and params; ObjectIds validated; Mongoose validators as a second layer.
 - **Errors:** `AppError` plus an async wrapper send failures to one handler that returns a standard JSON shape and hides stack traces.
 - **Security choices:** bcrypt hashes, JWT expiry, Helmet, CORS allow-list, auth rate limiting, no user-supplied URLs (SSRF), viewer-only self-registration, secrets from env, production refuses default JWT secret.
-- **Testing:** Vitest + Supertest against an in-memory MongoDB replica set; 26 tests.
+- **Testing:** Vitest + Supertest against an in-memory MongoDB replica set; currently 27 tests in five test files. See [TESTING.md](TESTING.md) and rerun the suite before quoting results.
 - **Limitations:** simulated monitoring, token in localStorage, no user-management UI, no frontend tests.
 
 ## Questions and answers

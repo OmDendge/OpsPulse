@@ -68,8 +68,23 @@ describe('simulated monitoring and alert-to-incident automation', () => {
     const svc = await makeService();
     const results = await Promise.all([1, 2, 3, 4].map(() => check(svc._id, eng.auth, 'down')));
     expect(results.every((r) => r.status === 201)).toBe(true);
+    expect(results.filter((r) => r.body.data.incidentCreated)).toHaveLength(1);
+    expect(results.filter((r) => r.body.data.duplicatePrevented)).toHaveLength(3);
+
+    const incidentIds = new Set(results.map((r) => r.body.data.incident.id));
+    expect(incidentIds.size).toBe(1);
+    const incidentId = String(results[0].body.data.incident.id);
+    expect(results.every((r) => String(r.body.data.alert.relatedIncident) === incidentId)).toBe(true);
+
     expect(await Incident.countDocuments({ service: svc._id, isActive: true })).toBe(1);
+    expect(await Incident.countDocuments({ service: svc._id })).toBe(1);
     expect(await Alert.countDocuments()).toBe(4);
+    expect(await Alert.countDocuments({ service: svc._id, relatedIncident: incidentId })).toBe(4);
+    expect(await ServiceCheck.countDocuments({ service: svc._id })).toBe(4);
+
+    const incident = (await Incident.findOne({ service: svc._id }))!;
+    expect(incident.timeline.filter((event) => event.type === 'created')).toHaveLength(1);
+    expect(incident.timeline.filter((event) => event.type === 'check_result')).toHaveLength(3);
   });
 
   it('healthy check does not auto-close; explicit resolution restores health and closes alerts', async () => {

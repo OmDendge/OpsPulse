@@ -25,6 +25,7 @@ export default function IncidentDetail() {
   const [resolving, setResolving] = useState(false);
   const [summary, setSummary] = useState('');
   const [summaryErr, setSummaryErr] = useState('');
+  const [noteErr, setNoteErr] = useState('');
 
   // Treat the previous incident's data as "still loading" when the route id has changed.
   if (loading && (!data || data.incident._id !== id)) return <><PageHeader title="Incident" annot="Incident file" /><div className="card"><Skeleton h={22} w="50%" /><div style={{ height: 14 }} /><Skeleton h={120} /></div></>;
@@ -50,10 +51,18 @@ export default function IncidentDetail() {
   };
   const addNote = async (e: FormEvent) => {
     e.preventDefault();
-    if (!note.trim()) return;
+    if (!note.trim()) {
+      setNoteErr('Enter an investigation note.');
+      return;
+    }
+    setNoteErr('');
     setBusy(true);
     try { await api.addNote(id, note.trim()); setNote(''); toast.success('Note added'); await reload(); }
-    catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
+    catch (err) {
+      const message = errorMessage(err);
+      setNoteErr(message);
+      toast.error(message);
+    } finally { setBusy(false); }
   };
 
   const events = [...inc.timeline].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
@@ -102,10 +111,11 @@ export default function IncidentDetail() {
               </ol>
             )}
             {canEdit && (
-              <form onSubmit={addNote} style={{ marginTop: 8 }}>
-                <label className="label" htmlFor="note">Add investigation note</label>
-                <textarea id="note" className="textarea" style={{ margin: '6px 0 10px' }} placeholder="What did you check, change or find?" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
-                <button className="btn primary" disabled={busy || !note.trim()}><Send size={15} />Add note</button>
+              <form onSubmit={addNote} style={{ marginTop: 8 }} aria-busy={busy}>
+                <Field label="Add investigation note" htmlFor="note" error={noteErr} hint={`${note.length}/2000 characters`}>
+                  <textarea id="note" className={`textarea ${noteErr ? 'invalid' : ''}`} style={{ margin: '6px 0 10px' }} placeholder="What did you check, change or find?" value={note} maxLength={2000} aria-invalid={noteErr ? true : undefined} onChange={(e) => { setNote(e.target.value); if (noteErr) setNoteErr(''); }} />
+                </Field>
+                <button className="btn primary" type="submit" disabled={busy}><Send size={15} />{busy ? 'Adding…' : 'Add note'}</button>
               </form>
             )}
             {can.editIncidents && inc.status === 'CLOSED' && <p className="hint" style={{ marginTop: 8 }}>This incident is closed and read-only.</p>}
@@ -161,7 +171,7 @@ export default function IncidentDetail() {
       <Modal open={resolving} title="Resolve incident" onClose={() => setResolving(false)}>
         <form onSubmit={submitResolve} noValidate>
           <Field label="Resolution summary" htmlFor="res" error={summaryErr} hint="Recorded permanently on the incident and in the timeline.">
-            <textarea id="res" className={`textarea ${summaryErr ? 'invalid' : ''}`} value={summary} maxLength={4000} onChange={(e) => setSummary(e.target.value)} placeholder="What was wrong and what fixed it?" />
+            <textarea id="res" className={`textarea ${summaryErr ? 'invalid' : ''}`} value={summary} maxLength={4000} aria-invalid={summaryErr ? true : undefined} onChange={(e) => { setSummary(e.target.value); if (summaryErr) setSummaryErr(''); }} placeholder="What was wrong and what fixed it?" />
           </Field>
           <div className="actions" style={{ justifyContent: 'flex-end' }}><button type="button" className="btn" onClick={() => setResolving(false)}>Cancel</button><button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Resolve incident'}</button></div>
         </form>
